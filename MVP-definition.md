@@ -1,6 +1,6 @@
-# Bio-OS — MVP Definition
+# Corpus Stack — MVP Definition
 
-**Proyecto:** Bio-OS (PWA de Gestión Biológica Integral)
+**Proyecto:** Corpus Stack (PWA de Gestión Biológica Integral)
 **Versión:** 0.3 (perfil de usuario + stack Cloudflare confirmado)
 **Estado:** Definición cerrada, listo para arquitectura técnica detallada
 **Tipo de release:** Uso personal (n=1)
@@ -9,7 +9,7 @@
 
 ## 1. Resumen ejecutivo
 
-Bio-OS es una PWA offline-first de uso personal que unifica entrenamiento, nutrición, sueño y métricas corporales básicas, con una capa de Q&A asistida por LLM que responde preguntas analíticas sobre los datos del usuario.
+Corpus Stack es una PWA offline-first de uso personal que unifica entrenamiento, nutrición, sueño y métricas corporales básicas, con una capa de Q&A asistida por LLM que responde preguntas analíticas sobre los datos del usuario.
 
 La pieza diferenciadora no es el logging (eso ya existe en muchas apps), sino el **orquestador de herramientas en backend** que permite al LLM razonar sobre datos agregados de forma determinista — sin alucinar — y proponer ajustes accionables, incluyendo rutinas de entrenamiento que vuelven al tracker como sesión planificada.
 
@@ -19,7 +19,7 @@ Toda la inteligencia del Q&A se apoya en un **perfil de usuario versionado** (me
 
 ## 2. El problema
 
-Silos de datos, fricción de ingesta y falta de correlación inteligente entre dominios. La diferencia con apps existentes es que Bio-OS asume desde el día uno que el valor está en *cruzar* dominios (volumen de pierna ↔ calidad de sueño ↔ saciedad), no en cada dominio aislado.
+Silos de datos, fricción de ingesta y falta de correlación inteligente entre dominios. La diferencia con apps existentes es que Corpus Stack asume desde el día uno que el valor está en _cruzar_ dominios (volumen de pierna ↔ calidad de sueño ↔ saciedad), no en cada dominio aislado.
 
 ---
 
@@ -27,14 +27,14 @@ Silos de datos, fricción de ingesta y falta de correlación inteligente entre d
 
 ### 3.1 In-scope
 
-| Dominio | Qué entra | Qué NO entra (todavía) |
-|---|---|---|
-| Perfil y metas | Identidad, composición objetivo, experiencia, equipo, metas nutricionales, de sueño y de entreno; versionado de metas | Wizards adaptativos, recomendación automática de metas |
-| Entrenamiento | Log de series, reps, peso, RPE; rutinas planificadas; biblioteca de ejercicios desde ExRx | Cardio detallado (HR zones), planes periodizados multi-mes |
-| Nutrición | Log de comidas con BD propia de alimentos; foto de comida como input opcional al parser | Tracking de micros completos, sincronización con apps externas |
-| Sueño | Log manual: hora de acostarse, hora de despertar, calidad subjetiva (1-5), notas | Integración con wearables, fases de sueño |
-| Métricas corporales | Peso, perímetros (cintura, brazo, pierna, pecho), % grasa de bio-impedancia | Fotos corporales (decisión explícita por privacidad) |
-| Q&A con LLM | Function calling sobre datos agregados + perfil; sugerencia de rutinas exportables al tracker | Reportes automáticos sin trigger del usuario |
+| Dominio             | Qué entra                                                                                                             | Qué NO entra (todavía)                                         |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Perfil y metas      | Identidad, composición objetivo, experiencia, equipo, metas nutricionales, de sueño y de entreno; versionado de metas | Wizards adaptativos, recomendación automática de metas         |
+| Entrenamiento       | Log de series, reps, peso, RPE; rutinas planificadas; biblioteca de ejercicios desde ExRx                             | Cardio detallado (HR zones), planes periodizados multi-mes     |
+| Nutrición           | Log de comidas con BD propia de alimentos; foto de comida como input opcional al parser                               | Tracking de micros completos, sincronización con apps externas |
+| Sueño               | Log manual: hora de acostarse, hora de despertar, calidad subjetiva (1-5), notas                                      | Integración con wearables, fases de sueño                      |
+| Métricas corporales | Peso, perímetros (cintura, brazo, pierna, pecho), % grasa de bio-impedancia                                           | Fotos corporales (decisión explícita por privacidad)           |
+| Q&A con LLM         | Function calling sobre datos agregados + perfil; sugerencia de rutinas exportables al tracker                         | Reportes automáticos sin trigger del usuario                   |
 
 ### 3.2 Out-of-scope explícito
 
@@ -57,25 +57,28 @@ Silos de datos, fricción de ingesta y falta de correlación inteligente entre d
 
 ### 5.1 Por qué esta sección importa
 
-El LLM no puede dar consejos útiles sin un baseline. *"Sugiéreme un snack"* requiere saber si el usuario está en cutting (densidad calórica baja, alta saciedad) o bulking (denso en kcal, fácil de comer). *"Sugiéreme un entreno"* requiere saber nivel de experiencia, equipo disponible, frecuencia semanal y grupos musculares prioritarios. Sin perfil explícito, todas las respuestas degradan a consejos genéricos.
+El LLM no puede dar consejos útiles sin un baseline. _"Sugiéreme un snack"_ requiere saber si el usuario está en cutting (densidad calórica baja, alta saciedad) o bulking (denso en kcal, fácil de comer). _"Sugiéreme un entreno"_ requiere saber nivel de experiencia, equipo disponible, frecuencia semanal y grupos musculares prioritarios. Sin perfil explícito, todas las respuestas degradan a consejos genéricos.
 
 El perfil es **el contexto que se inyecta en cada llamada al LLM**, junto con la pregunta y los resultados de las tools.
 
 ### 5.2 Componentes del perfil
 
 **Identidad y datos basales** (raramente cambian)
+
 - Alias o nombre
 - Fecha de nacimiento (para edad)
 - Género biológico (relevante para BMR y referencias nutricionales)
 - Altura
 
 **Composición corporal: estado y meta**
+
 - Fase actual: `cutting` / `bulking` / `recomp` / `maintenance`
 - Peso objetivo (kg)
 - % grasa objetivo
 - Fecha objetivo (opcional, para que el LLM evalúe ritmo realista)
 
 **Experiencia y contexto de entrenamiento**
+
 - Nivel: `novato` / `intermedio` / `avanzado` (afecta interpretación de RPE, expectativas de recuperación, complejidad de rutinas sugeridas)
 - Años entrenando seriamente
 - Lesiones o limitaciones activas (estructurado por zona: hombro / rodilla / espalda baja / etc. + nota libre)
@@ -83,12 +86,14 @@ El perfil es **el contexto que se inyecta en cada llamada al LLM**, junto con la
 - Lista libre de equipo disponible (ej: "barra olímpica, mancuernas hasta 30kg, polea baja, banco")
 
 **Metas de entrenamiento**
+
 - Objetivo primario: `hipertrofia` / `fuerza` / `resistencia` / `general`
 - Frecuencia semanal objetivo (días/semana)
 - Duración objetivo de sesión (min)
 - Grupos musculares prioritarios (lista de hasta 3 — el LLM los sobrepondera al sugerir rutinas)
 
 **Metas nutricionales**
+
 - Calorías objetivo diarias
 - Macros objetivo: proteína (g), carbohidratos (g), grasa (g), fibra mínima (g)
 - Hidratación objetivo (L/día)
@@ -97,13 +102,14 @@ El perfil es **el contexto que se inyecta en cada llamada al LLM**, junto con la
 - Suplementación regular (creatina, proteína whey, etc.) — para evitar sugerencias redundantes
 
 **Metas de sueño**
+
 - Duración objetivo (horas)
 - Hora de dormir objetivo (HH:MM)
 - Hora de despertar objetivo (HH:MM)
 
 ### 5.3 Versionado del perfil
 
-Las metas cambian con el tiempo. Si en enero entrabas en cutting y en marzo cambiaste a bulking, el LLM debe poder responder *"mi recuperación mejoró cuando subí calorías"*. Por eso:
+Las metas cambian con el tiempo. Si en enero entrabas en cutting y en marzo cambiaste a bulking, el LLM debe poder responder _"mi recuperación mejoró cuando subí calorías"_. Por eso:
 
 - Existe una **versión activa** del perfil, que es la que se usa por defecto en cada Q&A.
 - Cada cambio en metas (no en datos basales como altura) crea una entrada en `ProfileGoalHistory` con `start_date` y `end_date`.
@@ -156,7 +162,7 @@ Métrica objetivo: comida favorita ≤ 3s; comida nueva ≤ 30s.
 
 ### 6.4 Sugerencia de rutina → ejecución
 
-1. Pregunta del tipo *"sugiéreme un entreno hoy para complementar la semana"*.
+1. Pregunta del tipo _"sugiéreme un entreno hoy para complementar la semana"_.
 2. LLM consulta perfil (nivel, equipo, prioridades, lesiones) y volumen reciente, devuelve rutina estructurada.
 3. UI muestra rutina con botón **"Usar como entreno de hoy"**.
 4. Tap → se inserta como `PlannedWorkout`.
@@ -218,6 +224,7 @@ Métrica objetivo: comida favorita ≤ 3s; comida nueva ≤ 30s.
 El LLM **no recibe datos crudos**: recibe el resultado de tools deterministas que ejecuta el orquestador.
 
 ### 8.1 Perfil
+
 - `get_user_profile()`
 - `get_active_goals(date?)`
 - `get_dietary_restrictions()`
@@ -225,6 +232,7 @@ El LLM **no recibe datos crudos**: recibe el resultado de tools deterministas qu
 - `get_active_injuries()`
 
 ### 8.2 Lectura de entrenamiento
+
 - `get_workout_volume_by_muscle(start_date, end_date)` → volumen total por grupo, ponderando target ×1.0 y synergist ×0.5.
 - `get_workouts_in_range(start_date, end_date)`
 - `get_exercise_history(exercise_id, last_n)`
@@ -232,20 +240,24 @@ El LLM **no recibe datos crudos**: recibe el resultado de tools deterministas qu
 - `search_exercises(filters)` → respeta `equipment_inventory` y `active_injuries` cuando se indica.
 
 ### 8.3 Lectura nutricional
+
 - `get_meals_in_range(start_date, end_date)`
 - `get_macro_summary(start_date, end_date, granularity)`
 - `get_macro_adherence(date_range)` → compara consumo vs metas activas en cada día.
 - `search_food(query)`
 
 ### 8.4 Lectura de sueño y biometría
+
 - `get_sleep_summary(start_date, end_date)` → duración media, calidad media, deuda vs meta.
 - `get_body_metrics_trend(metric, range)`
 
 ### 8.5 Acción (escritura propuesta)
+
 - `propose_routine(exercises[], rationale)` → respeta perfil (nivel, equipo, lesiones, prioridades).
 - `propose_meal_suggestion(target_macros, constraints)` → restringido a alimentos en BD propia y compatible con restricciones del perfil.
 
 ### 8.6 Correlación
+
 - `correlate(metric_a, metric_b, range)` → devuelve correlación + `n`. El LLM tiene instrucción explícita de no afirmar causalidad con `n` bajo.
 
 **Principio rector:** cualquier número en la respuesta del LLM debe haber salido de una tool. El LLM redacta y razona; las tools calculan.
@@ -347,22 +359,23 @@ El LLM **no recibe datos crudos**: recibe el resultado de tools deterministas qu
 
 ## 13. Riesgos y mitigaciones
 
-| Riesgo | Probabilidad | Impacto | Mitigación |
-|---|---|---|---|
-| Alucinación numérica del LLM | Media | Alto | Function calling estricto; system prompt prohíbe inventar números |
-| Correlaciones espurias en n=1 | Alta | Medio | Tool `correlate` devuelve `n`; system prompt exige tamaño muestral mínimo |
-| Fricción de log mata adherencia | Media | Alto | Favoritos, autocomplete, feedback háptico, ≤ 3 taps al log típico |
-| Perfil obsoleto degrada Q&A | Media | Medio | Recordatorio cada 8 semanas; versionado para detectar inconsistencias |
-| Costos del LLM se disparan | Media | Medio | Rate limit por usuario; modelos pequeños para tools triviales; KV para caching |
-| ExRx bloquea/cambia | Baja | Bajo | Scrape one-shot, datos en D1; Wger como plan B |
-| 10ms CPU limit en Workers Free | Baja | Bajo | Agregaciones en SQL (no en JS); upgrade a Workers Paid ($5/mes) si llega a tope |
-| Pérdida de datos local | Baja | Alto | Sync periódica a D1; export manual a JSON desde Settings |
+| Riesgo                          | Probabilidad | Impacto | Mitigación                                                                      |
+| ------------------------------- | ------------ | ------- | ------------------------------------------------------------------------------- |
+| Alucinación numérica del LLM    | Media        | Alto    | Function calling estricto; system prompt prohíbe inventar números               |
+| Correlaciones espurias en n=1   | Alta         | Medio   | Tool `correlate` devuelve `n`; system prompt exige tamaño muestral mínimo       |
+| Fricción de log mata adherencia | Media        | Alto    | Favoritos, autocomplete, feedback háptico, ≤ 3 taps al log típico               |
+| Perfil obsoleto degrada Q&A     | Media        | Medio   | Recordatorio cada 8 semanas; versionado para detectar inconsistencias           |
+| Costos del LLM se disparan      | Media        | Medio   | Rate limit por usuario; modelos pequeños para tools triviales; KV para caching  |
+| ExRx bloquea/cambia             | Baja         | Bajo    | Scrape one-shot, datos en D1; Wger como plan B                                  |
+| 10ms CPU limit en Workers Free  | Baja         | Bajo    | Agregaciones en SQL (no en JS); upgrade a Workers Paid ($5/mes) si llega a tope |
+| Pérdida de datos local          | Baja         | Alto    | Sync periódica a D1; export manual a JSON desde Settings                        |
 
 ---
 
 ## 14. Fases de construcción
 
 **Fase 0 — Cimientos**
+
 - Schema D1 final (incluye perfil, ejercicios, nutrición, sueño, biometría)
 - Onboarding wizard de perfil
 - Scrape ExRx (local) → import a D1
@@ -370,23 +383,27 @@ El LLM **no recibe datos crudos**: recibe el resultado de tools deterministas qu
 - Worker básico con Sync API y auth
 
 **Fase 1 — Logging end-to-end**
+
 - Quick Log de entrenamiento con rutinas
 - Quick Log de comida con favoritos
 - Log de sueño y métricas corporales
 - Offline + sync funcional con D1
 
 **Fase 2 — Q&A con LLM**
+
 - Orquestador de tools en Worker
 - Implementación de tools de lectura (perfil + datos)
 - UI de chat con transparencia de tools usadas
 - Set de 20 preguntas de evaluación
 
 **Fase 3 — Ciclo cerrado de rutinas**
+
 - Tool `propose_routine` con schema de rutina sugerida
 - Flujo "aceptar rutina sugerida → tracker"
 - Vinculación `planned vs actual`
 
 **Fase 4 — Visualización y refinamiento**
+
 - Gráficas básicas (ver §16)
 - Foto de comida con parser visual (multimodal LLM)
 - Audio para comidas complejas (si lo justifica el uso real)
@@ -397,6 +414,7 @@ El LLM **no recibe datos crudos**: recibe el resultado de tools deterministas qu
 ## 15. Stack técnico — Cloudflare full stack
 
 **Frontend (Cloudflare Pages)**
+
 - Vite + React + TypeScript
 - Tailwind + shadcn/ui (estética tactical/high-performance, dark mode default)
 - Dexie.js para IndexedDB
@@ -404,20 +422,24 @@ El LLM **no recibe datos crudos**: recibe el resultado de tools deterministas qu
 - Workbox para Service Worker
 
 **Backend (Cloudflare Workers)**
+
 - Hono como framework (ligero, idiomático en Workers)
 - Validación con Zod
 - Auth: token personal en MVP; magic link como evolución
 
 **Datos**
+
 - Cloudflare D1 para datos estructurados (fuente de verdad)
 - Cloudflare R2 para fotos de comida
 - Cloudflare KV para caching de respuestas LLM frecuentes
 
 **LLM**
+
 - Proveedor primario: OpenAI (`gpt-4o-mini`) o Groq (`llama-3.x` o equivalente actual) — abstracción para poder cambiar.
 - Workers AI como fallback gratis para tareas livianas (clasificación, embeddings simples).
 
 **Tooling**
+
 - Wrangler para deploy y migraciones D1
 - Monorepo con pnpm workspaces (frontend + worker + shared types)
 - GitHub Actions para CI/CD a Pages y Workers
